@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use CITE, please cite the following work."
+type: software
+title: "CITE: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection"
+authors:
+  - family-names: Araia
+    given-names: Awet
+  - family-names: Alansari
+    given-names: Mohamad
+  - family-names: Michael
+    given-names: Yonathan
+  - family-names: Mahapatra
+    given-names: Dwarikanath
+  - family-names: Henschel
+    given-names: Andreas
+  - family-names: Werghi
+    given-names: Naoufel
+  - family-names: Javed
+    given-names: Sajid

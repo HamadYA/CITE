@@ -1,0 +1,102 @@
+diff --git a/projects/sa2va/hf/models/modeling_sa2va_chat.py b/projects/sa2va/hf/models/modeling_sa2va_chat.py
+index 12fe9b4..aa6b227 100644
+--- a/projects/sa2va/hf/models/modeling_sa2va_chat.py
++++ b/projects/sa2va/hf/models/modeling_sa2va_chat.py
+@@ -595,7 +595,15 @@ class Sa2VAChatModel(PreTrainedModel):
+             mask_prompts=None,
+             tokenizer=None,
+             processor=None,
++            selected_frame_indices=None,
+     ):
++        # CITE indexes the full video in chronological order. SAM2 still sees every frame.
++        if selected_frame_indices is not None:
++            if video is None or not 1 <= len(selected_frame_indices) <= 5:
++                raise ValueError('Provide a video and one to five selected frame positions.')
++            if (any(type(i) is not int or not 0 <= i < len(video) for i in selected_frame_indices)
++                    or list(selected_frame_indices) != sorted(set(selected_frame_indices))):
++                raise ValueError('Expected unique, sorted integer positions within the video.')
+         if not self.init_prediction_config:
+             assert tokenizer
+             self.preparing_for_generation(tokenizer=tokenizer)
+@@ -628,13 +636,14 @@ class Sa2VAChatModel(PreTrainedModel):
+                 pixel_values = []
+                 extra_pixel_values = []
+                 ori_image_size = video[0].size
++                encoder_frames = range(5) if selected_frame_indices is None else selected_frame_indices
+                 for frame_idx, frame_image in enumerate(video):
+                     # assert ori_image_size == frame_image.size
+                     g_image = np.array(frame_image)  # for grounding
+                     g_image = self.extra_image_processor.apply_image(g_image)
+                     g_image = torch.from_numpy(g_image).permute(2, 0, 1).contiguous()
+                     extra_pixel_values.append(g_image)
+-                    if frame_idx < 5:
++                    if frame_idx in encoder_frames:
+                         img = self.transformer(frame_image)
+                         pixel_values.append(img)
+ 
+@@ -761,7 +770,9 @@ class Sa2VAChatModel(PreTrainedModel):
+             seg_hidden_states = seg_hidden_states.unsqueeze(0)
+             g_pixel_values = input_dict['g_pixel_values']
+             sam_states = self.grounding_encoder.get_sam2_embeddings(g_pixel_values)
+-            pred_masks = self.grounding_encoder.language_embd_inference(sam_states, [seg_hidden_states] * num_frames)
++            pred_masks = self.grounding_encoder.language_embd_inference(
++                sam_states, [seg_hidden_states] * num_frames, frame_indices=selected_frame_indices
++            )
+             w, h = ori_image_size
+             masks = F.interpolate(pred_masks, size=(h, w), mode='bilinear', align_corners=False)
+             masks = masks[:, 0]
+diff --git a/projects/sa2va/hf/models/sam2.py b/projects/sa2va/hf/models/sam2.py
+index b896cf6..779f7bf 100644
+--- a/projects/sa2va/hf/models/sam2.py
++++ b/projects/sa2va/hf/models/sam2.py
+@@ -329,33 +329,26 @@ class SAM2(nn.Module):
+         return mask_out
+ 
+ 
+-    def language_embd_inference(self, inference_state, language_embd):
+-        num_frame = len(language_embd)
+-        num_obj = len(language_embd[0])
+-        mask_out = []
++    def language_embd_inference(self, inference_state, language_embd, frame_indices=None):
++        """Condition SAM2 at the original positions and return one mask per video frame."""
++        positions = range(len(language_embd)) if frame_indices is None else frame_indices
+         with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+-            for frame_idx in range(num_frame):
+-                frame_mask_out = []
+-
+-                for obj_idx in range(num_obj):
+-                    _language_embd = language_embd[frame_idx][obj_idx][None][None]
+-                    _, _, out_mask_logits = self.sam2_model.add_language_embd(
+-                        inference_state,
+-                        frame_idx,
+-                        obj_idx + 100,
+-                        _language_embd,
+-                        inference=True,
++            for frame_idx, embeddings in zip(positions, language_embd):
++                for obj_idx, embedding in enumerate(embeddings):
++                    self.sam2_model.add_language_embd(
++                        inference_state, frame_idx, obj_idx + 100, embedding[None][None], inference=True
+                     )
+-                    frame_mask_out.append(out_mask_logits)
+-                frame_mask_out = torch.cat(frame_mask_out, dim=1)
+-                mask_out.append(frame_mask_out)
+ 
+-
+-            mask_out = []
+-            for out_frame_idx, out_obj_ids, out_mask_logits in self.sam2_model.propagate_in_video(inference_state):
+-                mask_out.append(out_mask_logits)
+-            mask_out = torch.cat(mask_out, dim=0)
+-        return mask_out
++            first = positions[0]
++            masks = {}
++            for reverse in ([False, True] if first > 0 else [False]):
++                for frame_idx, _, logits in self.sam2_model.propagate_in_video(
++                    inference_state, start_frame_idx=first, reverse=reverse
++                ):
++                    masks[frame_idx] = logits
++            if len(masks) != inference_state["num_frames"]:
++                raise RuntimeError("SAM2 did not cover the entire video.")
++            return torch.cat([masks[i] for i in range(inference_state["num_frames"])], dim=0)
+ 
+     def get_sam2_embeddings(self, images):
+         return self.sam2_model.init_state(images)

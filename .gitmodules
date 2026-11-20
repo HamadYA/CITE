@@ -1,0 +1,18 @@
+[submodule "third_party/Sa2VA"]
+	path = third_party/Sa2VA
+	url = https://github.com/bytedance/Sa2VA.git
+[submodule "third_party/UniPixel"]
+	path = third_party/UniPixel
+	url = https://github.com/PolyU-ChenLab/UniPixel.git
+[submodule "third_party/SAMA"]
+	path = third_party/SAMA
+	url = https://github.com/sunye23/SAMA.git
+[submodule "third_party/VideoGLaMM"]
+	path = third_party/VideoGLaMM
+	url = https://github.com/mbzuai-oryx/VideoGLaMM.git
+[submodule "third_party/SPARROW"]
+	path = third_party/SPARROW
+	url = https://github.com/RISys-Lab/SPARROW.git
+[submodule "third_party/VideoLISA"]
+	path = third_party/VideoLISA
+	url = https://github.com/showlab/VideoLISA.git

@@ -1,0 +1,189 @@
+diff --git a/unipixel/eval/infer_seg.py b/unipixel/eval/infer_seg.py
+index 4f2e881..6574b0a 100644
+--- a/unipixel/eval/infer_seg.py
++++ b/unipixel/eval/infer_seg.py
+@@ -73,6 +73,25 @@ def collate(batch):
+     return batch[0]
+ 
+ 
++def attach_cite_positions(annos, manifest, budget):
++    """Map each expression to positions in the same frame order used by CITE."""
++    for anno in annos:
++        sample, = anno['samples']
++        vid, qid = anno['vid'], str(sample['qid'])
++        try:
++            positions = manifest[vid]['selected_frames'][qid]
++        except KeyError as error:
++            raise KeyError(f'Missing CITE manifest entry for {vid}/{qid}') from error
++        stems = [nncore.pure_name(path) for path in anno['frames']]
++        if stems != sorted(stems):
++            raise ValueError(f'{vid}: frame order differs from the CITE metadata ordering')
++        if (not isinstance(positions, list) or not 1 <= len(positions) <= budget
++                or any(type(idx) is not int or not 0 <= idx < len(stems) for idx in positions)
++                or positions != sorted(set(positions))):
++            raise ValueError(f'{vid}/{qid}: invalid CITE positions {positions!r} with budget {budget}')
++        anno['selected_fids'] = positions
++
++
+ class EvalDataset(Dataset):
+ 
+     def __init__(self, annos, sam2_transform, sample_frames):
+@@ -87,7 +106,11 @@ class EvalDataset(Dataset):
+     def __getitem__(self, idx):
+         anno = copy.deepcopy(self.annos[idx])
+ 
+-        frames, paths, _ = load_frames(anno['frames'], sample_frames=self.sample_frames, sample_for_llm_only=True)
++        if 'selected_fids' in anno:
++            frames, _, _ = load_frames(anno['frames'], sample_frames=-1, sample_for_llm_only=True)
++            paths = [anno['frames'][i] for i in anno['selected_fids']]
++        else:
++            frames, paths, _ = load_frames(anno['frames'], sample_frames=self.sample_frames, sample_for_llm_only=True)
+         frame_size = frames.shape[1:3]
+ 
+         assert len(anno['samples']) == 1
+@@ -134,6 +157,8 @@ class EvalDataset(Dataset):
+ 
+         data['frames'] = [self.sam2_transform(frames)]
+         data['frame_size'] = [frame_size]
++        if 'selected_fids' in anno:
++            data['selected_frame_inds'] = [anno['selected_fids']]
+ 
+         data['question'] = question
+         data['raw_frames'] = frames
+@@ -151,6 +176,7 @@ def parse_args():
+     parser.add_argument('--vis_pred_path')
+     parser.add_argument('--image_size', type=int)
+     parser.add_argument('--sample_frames', type=int, default=16)
++    parser.add_argument('--selected_frame_file', help='CITE video/expression JSON manifest')
+     parser.add_argument('--chunk', type=int, default=1)
+     parser.add_argument('--index', type=int, default=0)
+     parser.add_argument('--device', default='auto')
+@@ -174,6 +200,11 @@ if __name__ == '__main__':
+     annos = DATASETS.get(args.dataset).load_annos(split=args.split)
+     annos = [annos[i::args.chunk] for i in range(args.chunk)][args.index]
+ 
++    if args.selected_frame_file is not None:
++        if model.config.sam2_batch_mode:
++            raise ValueError('CITE selected-frame propagation requires sam2_batch_mode=False')
++        attach_cite_positions(annos, nncore.load(args.selected_frame_file), args.sample_frames)
++
+     dataset = EvalDataset(annos, sam2_transform, args.sample_frames)
+     data_loader = DataLoader(dataset, collate_fn=collate, num_workers=args.workers)
+ 
+@@ -214,6 +245,8 @@ if __name__ == '__main__':
+                 print(len(model.seg))
+                 print()
+         except Exception as e:
++            if args.selected_frame_file is not None:
++                raise RuntimeError(f"CITE inference failed for {anno['vid']}/{sample['qid']}") from e
+             print(f'\nInference failed ({i} of rank {args.index}/{args.chunk}): {anno} ({e})')
+             print(getattr(model, 'seg', 'not found'))
+             model.seg = [torch.zeros(1, len(anno['frames']), *frame_size)]
+diff --git a/unipixel/model/qwen2_5_vl.py b/unipixel/model/qwen2_5_vl.py
+index 6601ed7..8c320bc 100644
+--- a/unipixel/model/qwen2_5_vl.py
++++ b/unipixel/model/qwen2_5_vl.py
+@@ -22,6 +22,33 @@ def cache_state_hook(module, inputs, outputs=None):
+     module.state = inputs[0] if isinstance(inputs, tuple) else inputs
+ 
+ 
++def normalize_selected_frame_inds(selected_frame_inds):
++    if selected_frame_inds is None:
++        return
++
++    if isinstance(selected_frame_inds, torch.Tensor):
++        selected_frame_inds = selected_frame_inds.tolist()
++    elif isinstance(selected_frame_inds, tuple):
++        selected_frame_inds = list(selected_frame_inds)
++
++    if isinstance(selected_frame_inds, list) and len(selected_frame_inds) == 1:
++        inner = selected_frame_inds[0]
++        if isinstance(inner, torch.Tensor):
++            selected_frame_inds = inner.tolist()
++        elif isinstance(inner, tuple):
++            selected_frame_inds = list(inner)
++        elif isinstance(inner, list):
++            selected_frame_inds = inner
++
++    if not isinstance(selected_frame_inds, list):
++        raise TypeError(f'expected selected_frame_inds to be a list, got {type(selected_frame_inds)}')
++
++    out = sorted(int(idx) for idx in selected_frame_inds)
++    if len(out) == 0:
++        raise ValueError('selected_frame_inds must be non-empty')
++    return out
++
++
+ class PatchedQwen2_5_VLProcessor(Qwen2_5_VLProcessor):
+ 
+     def _check_special_mm_tokens(self, text, *args, **kwargs):
+@@ -154,6 +181,7 @@ class PixelQwen2_5_VLForConditionalGeneration(Qwen2_5_VLForConditionalGeneration
+                 second_per_grid_ts=None,
+                 frames=None,
+                 frame_size=None,
++                selected_frame_inds=None,
+                 point_coords=None,
+                 point_labels=None,
+                 point_frames=None,
+@@ -337,6 +365,7 @@ class PixelQwen2_5_VLForConditionalGeneration(Qwen2_5_VLForConditionalGeneration
+                 outputs.loss = outputs.loss + loss_seg_all / avg_factor
+             else:
+                 assert len(frames) == len(frame_size) == 1
++                selected_frame_inds = normalize_selected_frame_inds(selected_frame_inds)
+                 seg_tokens = []
+ 
+                 if caching:
+@@ -350,6 +379,9 @@ class PixelQwen2_5_VLForConditionalGeneration(Qwen2_5_VLForConditionalGeneration
+                     seg_tokens.append(seg_tokens_all[0, -1, None])
+ 
+                 for seg_token in seg_tokens:
++                    if selected_frame_inds is not None and self.config.sam2_batch_mode:
++                        raise ValueError('selected-frame propagation does not support sam2_batch_mode=True')
++
+                     if self.config.sam2_batch_mode:
+                         pred_mask = []
+                         for idx in range(frames[0].size(0)):
+@@ -357,6 +389,27 @@ class PixelQwen2_5_VLForConditionalGeneration(Qwen2_5_VLForConditionalGeneration
+                             self.sam2.add_new_hidden_state(state, 0, 0, seg_token)
+                             pred_mask += [o[2] for o in self.sam2.propagate_in_video(state, verbose=False)]
+                         pred_mask = torch.cat(pred_mask, dim=1)
++                    elif selected_frame_inds is not None:
++                        state = self.sam2.init_state(frames[0], frame_size[0])
++                        for frame_idx in selected_frame_inds:
++                            self.sam2.add_new_hidden_state(state, frame_idx, 0, seg_token)
++
++                        mask_out_by_frame = {}
++                        start_frame_idx = selected_frame_inds[0]
++                        for frame_idx, _, out_mask_logits in self.sam2.propagate_in_video(
++                                state, start_frame_idx=start_frame_idx, reverse=False, verbose=False):
++                            mask_out_by_frame[int(frame_idx)] = out_mask_logits
++
++                        if start_frame_idx > 0:
++                            for frame_idx, _, out_mask_logits in self.sam2.propagate_in_video(
++                                    state, start_frame_idx=start_frame_idx, reverse=True, verbose=False):
++                                mask_out_by_frame[int(frame_idx)] = out_mask_logits
++
++                        missing_frames = [idx for idx in range(frames[0].size(0)) if idx not in mask_out_by_frame]
++                        if len(missing_frames) > 0:
++                            raise RuntimeError(f'failed to propagate masks for frames: {missing_frames}')
++
++                        pred_mask = torch.cat([mask_out_by_frame[idx] for idx in range(frames[0].size(0))], dim=1)
+                     else:
+                         state = self.sam2.init_state(frames[0], frame_size[0])
+                         self.sam2.add_new_hidden_state(state, 0, 0, seg_token)
+@@ -372,6 +425,7 @@ class PixelQwen2_5_VLForConditionalGeneration(Qwen2_5_VLForConditionalGeneration
+                                       cache_position=None,
+                                       frames=None,
+                                       frame_size=None,
++                                      selected_frame_inds=None,
+                                       point_coords=None,
+                                       point_labels=None,
+                                       point_frames=None,
+@@ -382,6 +436,7 @@ class PixelQwen2_5_VLForConditionalGeneration(Qwen2_5_VLForConditionalGeneration
+         model_inputs.update({
+             'frames': frames,
+             'frame_size': frame_size,
++            'selected_frame_inds': selected_frame_inds,
+             'point_coords': point_coords if cache_position[0] == 0 else None,
+             'point_labels': point_labels if cache_position[0] == 0 else None,
+             'point_frames': point_frames if cache_position[0] == 0 else None,

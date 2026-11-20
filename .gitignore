@@ -1,0 +1,12 @@
+# Local authoring material, kept beside the public source.
+/Paper/
+/GITHUB_RELEASE_PLAN.md
+
+# Generated selections, debug traces and local environments.
+/outputs/
+/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
