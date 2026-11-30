@@ -1,8 +1,22 @@
-# CITE
+<h1>
+  <img src="docs/cite_logo.png" alt="FALCON logo" width="52" align="absmiddle">: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection [WACV 2027]
+</h1>
 
-**Complementary and Irreplaceable Temporal Evidence for Keyframe Selection**
+---
 
-Official repository for the WACV 2027 paper. [Conference listing](https://wacv.thecvf.com/Conferences/2027/AcceptedPapers)
+[Awet Araia](https://scholar.google.com/citations?user=dLQ1jLkAAAAJ&hl=en) *, [Mohamad Alansari](https://scholar.google.com/citations?user=dLQ1jLkAAAAJ&hl=en) *, [Yonathan Michael](https://scholar.google.com/citations?user=1NgtYpwAAAAJ&hl=en) *, [Dwarikanath Mahapatra](https://scholar.google.com/citations?user=j5K7HPoAAAAJ&hl=en&oi=ao), [Andreas Henschel](https://scholar.google.com/citations?user=jenl24IAAAAJ&hl=en&oi=ao), [Naoufel Werghi](https://scholar.google.com/citations?user=G_2Xpm0AAAAJ&hl=en), [Sajid Javed](https://scholar.google.com/citations?user=6qvbEhUAAAAJ&hl=en&oi=ao) 
+
+**Khalifa University, Abu Dhabi, UAE**, * Equal Contribution
+
+<p align="center">
+  <a href="">📄 Paper</a>
+</p>
+
+---
+
+![alt text](https://github.com/HamadYA/CITE/blob/main/docs/method.jpg)
+
+
 
 CITE chooses video frames for a referring expression such as *a red square moving right*. The selector uses frozen CLIP features and frame differences, then writes the chosen positions to `selected_frames.json`. The exporter copies the corresponding images into a `keyframes/` directory beside that file. A segmentation backbone can use the selected positions for reasoning and produce masks for the full video.
 
