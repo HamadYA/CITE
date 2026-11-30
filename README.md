@@ -87,7 +87,7 @@ After installation, run `python -m unittest discover -s tests -v`. The tests use
 
 ## Which selector profile to use
 
-`--profile paper` is the default. It reconstructs the manuscript settings, including radius 1 and pooled appearance cues. `--profile archive` follows the settings in the inspected Sa2vaNew selector, including radius 2 and separate color, texture and material groups. The exact generator revision behind the paper's benchmark outputs is unresolved. Use the profile name and encoder revision when recording new outputs. [Algorithm, profile differences and code map](docs/method.md)
+`--profile paper` is the default. It reconstructs the manuscript settings, including radius 1 and pooled appearance cues. `--profile archive` follows the settings in the inspected Sa2vaNew selector, including radius 2 and separate color, texture and material groups. On a four-video Ref-DAVIS17 pilot, `archive` regenerated all 56 archived five-frame lists and `paper` regenerated 7. The exact historical generator revision is still unresolved. Record the profile and encoder revision with new outputs. [Profile definitions](docs/method.md) · [Pilot results and commands](docs/reproduction.md#regenerate-selections-on-four-ref-davis17-videos)
 
 ## Citation
 

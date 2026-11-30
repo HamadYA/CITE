@@ -11,7 +11,49 @@ python -m unittest discover -s tests -v
 
 Use the quickstart's pinned CLIP revision, `paper` profile, five-frame budget and CPU device. Compare the two expression lists against the README and inspect `outputs/shapes-debug.json` for the frame order and greedy choices. The single-query example should give the same positions as expression `"0"` in the two-query example.
 
-The Sa2VA and UniPixel patches apply to the documented backbone commits. Input resolution and mask ordering were checked with small fixtures. Full-checkpoint inference, baseline comparisons and new segmentation scores are pending. Four additional backbone checkouts are available as upstream source references. [Adapter instructions](../integrations/README.md) · [Pinned backbones](backbones.md)
+The Sa2VA and UniPixel patches apply to the documented backbone commits. Input resolution and mask ordering were checked with small fixtures. The CPU experiments below use newly generated frame selections and previously saved segmentation masks. Running the segmentation checkpoint on those new selections remains a separate end-to-end test. [Adapter instructions](../integrations/README.md) · [Pinned backbones](backbones.md)
+
+## Rescore the saved Sa2VA masks
+
+The quickest check of a manuscript score uses Sa2VA-4B's saved Ref-DAVIS17 validation predictions. Recomputing the metrics against ground truth over all 30 videos, 244 expressions and 15,936 frame–expression pairs took 18 seconds of scoring time with four CPU workers. The results were **J 72.8777, F 81.4566 and J&F 77.1671**. All three match the archived metric summary at two decimal places, and J&F rounds to the manuscript's **77.2**.
+
+To repeat the check on Linux, initialize `third_party/Sa2VA`, set `DAVIS` to the processed dataset directory and `PRED` to the directory containing the historical prediction and metric JSONs. The scorer uses NumPy, pycocotools, OpenCV and scikit-image. The prediction file used here has SHA-256 `758504298a26159cced793395064abf5b821b20989830e503b25d73ef93668ff`. The wrapper calls the pinned evaluator's per-expression routine and writes a score report and a CSV in a separate output directory. [Scoring wrapper](../experiments/rescore_davis.py) · [Ground-truth metadata and masks](https://huggingface.co/datasets/PolyU-ChenLab/UniPixel-SFT-1M/tree/c19dfeea5a391cfd43b02191b9f0f4539f4fbd92/ref_davis17)
+
+```bash
+git submodule update --init third_party/Sa2VA
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python experiments/rescore_davis.py \
+  --predictions "$PRED/results.json" --archived-metrics "$PRED/davis17_val.json" \
+  --metadata "$DAVIS/meta_expressions/valid/meta_expressions.json" \
+  --ground-truth "$DAVIS/valid/mask_dict.pkl" \
+  --workers 4 --output-dir outputs/davis-rescore
+```
+
+## Regenerate selections on four Ref-DAVIS17 videos
+
+We compared against the manifest used by the saved Sa2VA-4B predictions. Before comparing any outputs, we ranked the 30 validation video IDs by SHA-256 of `CITE-DAVIS-pilot-v1/<video-id>` and took the first four. They were `lab-coat`, `parkour`, `gold-fish` and `india`, totaling 306 frames and 56 expressions. Each method received the same frame ordering and a budget of five. Global-CLIP ranks frames by similarity to the complete expression. CITE's two profiles use the same CLIP features and factor prompts.
+
+| Method | Exact five-frame lists | Archived positions recovered |
+| --- | ---: | ---: |
+| First five frames | 0 / 56 | 44 / 280 (15.7%) |
+| Uniform five frames | 0 / 56 | 28 / 280 (10.0%) |
+| Global-CLIP | 0 / 56 | 98 / 280 (35.0%) |
+| CITE `paper` | 7 / 56 | 211 / 280 (75.4%) |
+| CITE `archive` | **56 / 56** | **280 / 280 (100%)** |
+
+An exact match requires the same five positions for one expression. Position recovery counts the intersection of the two sets for each expression. These metrics compare frame choices. Measuring the mask quality of a different selection requires a new backbone forward pass.
+
+With cached CLIP weights on a six-thread Intel Core i9-13900KF CPU run, the five-method comparison took **92.3 s**. Preparing all four videos took 88.2 s. After feature preparation, scoring the full expressions for Global-CLIP took 0.84 s, and running both CITE profiles with shared prompt embeddings took 0.92 s. The first-five and uniform controls can be computed from frame counts alone. On all 244 expressions they recovered 94 and 110 of 1,220 archived positions respectively, with zero exact lists for either.
+
+Set `DAVIS` to the processed dataset directory and `REFERENCE` to the archived DAVIS manifest identified in the table below. The comparison writes the individual selections, per-video counts, input hashes and timings to JSON. The sample supports using the `archive` profile to replay these historical inputs. Agreement on the remaining 26 videos, or on other datasets and backbones, requires checking those selections separately. [Comparison script](../experiments/compare_selections.py)
+
+```bash
+OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 OPENBLAS_NUM_THREADS=2 \
+  python experiments/compare_selections.py \
+  --frames "$DAVIS/valid/JPEGImages" \
+  --metadata "$DAVIS/meta_expressions/valid/meta_expressions.json" \
+  --reference "$REFERENCE" --num-videos 4 --device cpu \
+  --output outputs/davis-selections.json
+```
 
 ## Archived Sa2VA-4B selections
 
