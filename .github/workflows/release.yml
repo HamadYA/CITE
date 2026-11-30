@@ -1,0 +1,27 @@
+name: Publish CITE v0.1.0
+
+on:
+  push:
+    tags: ['v0.1.0']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Create the release from the published tag
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "CITE $GITHUB_REF_NAME" --notes-file - <<'NOTES'
+          CITE selects video frames for a referring expression and exports the corresponding source images.
+
+          - [Install CITE and run the example](https://github.com/HamadYA/CITE/blob/v0.1.0/README.md)
+          - [Export the archived keyframes for 12,275 expressions across six benchmark splits](https://github.com/HamadYA/CITE/blob/v0.1.0/keyframes/README.md)
+          - [Reproduce the full Sa2VA-4B Ref-DAVIS17 run](https://github.com/HamadYA/CITE/blob/v0.1.0/docs/reproduction.md). Fresh inference scored 77.22 J&F on 244 expressions.
+
+          The source includes the selector, exporter, worked example and benchmark manifests. To fetch the six pinned backbone repositories, use a Git checkout and run `git submodule update --init`.
+          NOTES

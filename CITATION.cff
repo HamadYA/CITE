@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use CITE, please cite the following work."
 type: software
 version: "0.1.0"
+repository-code: "https://github.com/HamadYA/CITE"
 title: "CITE: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection"
 authors:
   - family-names: Araia

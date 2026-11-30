@@ -2,7 +2,7 @@
 
 **Complementary and Irreplaceable Temporal Evidence for Keyframe Selection**
 
-Accepted at WACV 2027. [Official conference listing](https://wacv.thecvf.com/Conferences/2027/AcceptedPapers)
+Official repository for the WACV 2027 paper. [Conference listing](https://wacv.thecvf.com/Conferences/2027/AcceptedPapers)
 
 CITE chooses video frames for a referring expression such as *a red square moving right*. The selector uses frozen CLIP features and frame differences, then writes the chosen positions to `selected_frames.json`. The exporter copies the corresponding images into a `keyframes/` directory beside that file. A segmentation backbone can use the selected positions for reasoning and produce masks for the full video.
 
@@ -15,10 +15,10 @@ CITE chooses video frames for a referring expression such as *a red square movin
 
 ## 1. Install the selector
 
-On GitHub, copy the HTTPS clone URL from **Code**. Replace `REPOSITORY-URL` below with that URL. If you already have a checkout, start with the virtual environment commands in its root. The selector requires Python 3.10+.
+The selector requires Python 3.10+. If you already have a checkout, start with the virtual environment commands in its root.
 
 ```bash
-git clone "REPOSITORY-URL" CITE
+git clone https://github.com/HamadYA/CITE.git
 cd CITE
 python -m venv .venv
 source .venv/bin/activate
