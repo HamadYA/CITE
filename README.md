@@ -27,7 +27,7 @@ cite-select --help
 cite-export-frames --help
 ```
 
-The first selection loads `openai/clip-vit-large-patch14` from Hugging Face. For offline use, pass `--model /path/to/local/clip-snapshot` pointing to the model weights, processor and tokenizer. The selector runs on CPU or CUDA independently of the six downstream repositories.
+The first selection loads `openai/clip-vit-large-patch14` from Hugging Face. For offline use, pass `--model /path/to/local/clip-snapshot` pointing to the model weights, processor and tokenizer. The selector runs on CPU or CUDA independently of the downstream evaluation.
 
 ## 2. Select frames for the included video
 
@@ -45,7 +45,7 @@ cite-select \
 cat "$RUN/selected_frames.json"
 ```
 
-On CPU, the example produced this manifest with PyTorch 2.10.0 and Transformers 4.57.6. The red-square query selects later frames, and the blue-circle query includes the beginning of the clip.
+The red-square query selects later frames, and the blue-circle query includes the beginning of the clip.
 
 ```json
 {
@@ -58,7 +58,7 @@ On CPU, the example produced this manifest with PyTorch 2.10.0 and Transformers 
 }
 ```
 
-Position `0` is the first frame. The debug file records the filenames, parsed cues, candidate frames and greedy choices.
+Position `0` is the first frame. The file records the filenames, parsed cues, candidate frames and greedy choices.
 
 ### Export the selected images
 
@@ -82,8 +82,7 @@ outputs/shapes/
     ├── 0/    00005.png  00006.png  00007.png  00008.png  00009.png
     └── 1/    00000.png  00001.png  00002.png  00004.png  00007.png
 ```
-
-The exporter preserves original filenames and bytes. To use a different destination, pass `--output DIR`. Repeating an export to an existing folder verifies its contents. Use a fresh destination when changing the selection. For a benchmark, use its saved manifest and the matching dataset frame root and metadata. [Benchmark guide](keyframes/README.md)
+To use a different destination, pass `--output DIR`. Repeating an export to an existing folder verifies its contents. Use a fresh destination when changing the selection. For a benchmark, use its saved manifest and the matching dataset frame root and metadata. [Benchmark guide](keyframes/README.md)
 
 ## 3. Select frames for your own expression
 
@@ -111,11 +110,8 @@ cite-export-frames --manifest "$RUN/selected_frames.json" --frames "$FRAMES"
 ls "$RUN/keyframes/$VIDEO_ID/0"
 ```
 
-For several videos, use the metadata layout in the example. Each video ID names a directory under `--frames`. List its frame names and give each expression its dataset ID and `exp` text. The selector indexes the sorted frame list. Preserve those IDs and that ordering in the downstream loader, particularly when original frame numbers are nonconsecutive. [Example metadata](examples/moving_shapes/metadata.json)
 
-## 4. Use the manifest with a backbone
-
-The six paper backbones are pinned Git submodules. Use a Git checkout for this step. GitHub's source ZIP contains the selector and example, but the backbone directories in that ZIP are empty. Fetch the two with CITE adapters or initialize all six.
+## 4. Downstream evaluation
 
 ```bash
 # Sa2VA and UniPixel
@@ -129,14 +125,11 @@ Install each backbone in its own upstream environment. Follow the adapter guide 
 
 ## Check the selector
 
-After installation, run `python -m unittest discover -s tests -v`. The tests use synthetic embeddings to check that late evidence can exclude frame zero and that short clips return distinct positions. They run without downloading a model. The two-query quickstart above exercises the actual CLIP encoder. On the full Ref-DAVIS17 validation split, fresh Sa2VA-4B inference with the `archive` profile scored **77.22 J&F** across 244 expressions, reproducing the paper’s **77.2**. [Results and reproduction commands](docs/reproduction.md#run-the-full-ref-davis17-benchmark)
+After installation, run `python -m unittest discover -s tests -v`. 
 
-## Which selector profile to use
-
-`--profile archive` regenerated **all 244 archived five-frame lists** on Ref-DAVIS17 validation. Use it to reproduce the Sa2VA-4B result on this split. It follows the inspected Sa2vaNew selector, including radius 2 and separate color, texture and material groups. The default, `--profile paper`, reconstructs the manuscript settings, including radius 1 and pooled appearance cues. It matched 7 of 56 archived lists on the four-video pilot. The exact historical generator revision remains unresolved. [Profile definitions](docs/method.md) · [Full benchmark and commands](docs/reproduction.md#run-the-full-ref-davis17-benchmark)
 
 ## Citation
-If you find SENTRY useful in your research, please consider citing our paper:
+If you find CITE useful in your research, please consider citing our paper:
 
 ```bibtex
 @inproceedings{araia2027cite,
@@ -146,8 +139,4 @@ If you find SENTRY useful in your research, please consider citing our paper:
   year={2027}
 }
 ```
-Awet Araia, Mohamad Alansari and Yonathan Michael contributed equally. The manuscript also lists Dwarikanath Mahapatra, Andreas Henschel, Naoufel Werghi and Sajid Javed. [Citation metadata](CITATION.cff)
 
-## Licensing
-
-License terms for the original CITE selector and the example frames are pending confirmation from the rights holders. The repository includes the upstream notices for the two backbone patches. [Backbone licenses and patch attribution](docs/backbones.md)
