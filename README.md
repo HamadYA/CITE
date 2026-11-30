@@ -27,7 +27,6 @@ cite-select --help
 cite-export-frames --help
 ```
 
-The first selection loads `openai/clip-vit-large-patch14` from Hugging Face. For offline use, pass `--model /path/to/local/clip-snapshot` pointing to the model weights, processor and tokenizer. The selector runs on CPU or CUDA independently of the downstream evaluation.
 
 ## 2. Select frames for the included video
 
