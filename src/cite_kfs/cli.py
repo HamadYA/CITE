@@ -8,8 +8,8 @@ from tempfile import NamedTemporaryFile
 
 from .encoder import ClipEncoder, prepare_video
 from .selector import PROFILES, select_frames
+from .frames import IMAGE_SUFFIXES, directory_frames, metadata_frames
 
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 DEFAULT_MODEL = "openai/clip-vit-large-patch14"
 
 
@@ -47,9 +47,7 @@ def _video_inputs(args):
     if not args.frames.is_dir():
         raise ValueError(f"Missing frame directory: {args.frames}")
     if args.metadata is None:
-        paths = sorted(p for p in args.frames.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
-        if not paths:
-            raise ValueError(f"No supported frame images in {args.frames}")
+        paths = directory_frames(args.frames)
         video_id = args.video_id if args.video_id is not None else args.frames.resolve().name
         exp_id = args.expression_id if args.expression_id is not None else "0"
         yield video_id, paths, {exp_id: args.query}
@@ -61,25 +59,7 @@ def _video_inputs(args):
     if not isinstance(videos, dict) or not videos:
         raise ValueError("Metadata must have a nonempty 'videos' object.")
     for video_id, record in sorted(videos.items()):
-        if not video_id or Path(video_id).is_absolute() or ".." in Path(video_id).parts:
-            raise ValueError(f"Expected a relative video ID, got {video_id!r}.")
-        if not isinstance(record, dict):
-            raise ValueError(f"Video {video_id!r} must be an object with frames and expressions.")
-        names = record.get("frames")
-        if not isinstance(names, list) or not names or not all(isinstance(n, str) and n for n in names):
-            raise ValueError(f"Video {video_id!r} must have a nonempty list of frame names.")
-        paths = []
-        for name in sorted(names):
-            if Path(name).name != name or name in {".", ".."}:
-                raise ValueError(f"Invalid frame name {name!r} for {video_id!r}.")
-            path = args.frames / video_id / name
-            if not path.suffix:
-                path = path.with_suffix(".jpg")
-            if path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file():
-                raise ValueError(f"Missing or unsupported frame image: {path}")
-            paths.append(path)
-        if len(set(paths)) != len(paths):
-            raise ValueError(f"Duplicate source frame in {video_id!r}.")
+        paths = metadata_frames(args.frames, video_id, record)
         source_queries = record.get("expressions")
         if not isinstance(source_queries, dict) or not source_queries:
             raise ValueError(f"Video {video_id!r} must have a nonempty 'expressions' object.")

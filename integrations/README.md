@@ -11,7 +11,7 @@ export CITE_ROOT="$PWD"
 "$CITE_ROOT/.venv/bin/python" integrations/sa2va_clip.py --check-inputs \
   --frames-root examples/moving_shapes/frames \
   --metadata examples/moving_shapes/metadata.json \
-  --manifest outputs/shapes.json --video-id shapes --expression-id 0
+  --manifest outputs/shapes/selected_frames.json --video-id shapes --expression-id 0
 ```
 
 For GPU inference, use Linux and a CUDA device with bfloat16 support. Sa2VA's locked legacy environment uses Python 3.11, CUDA 12.4 PyTorch wheels and Transformers 4.49.0. Create the working copy and apply the patch once. Install `uv` in the selector environment and use it to create Sa2VA's own environment under the working copy. [Sa2VA environment specification](https://github.com/bytedance/Sa2VA/blob/06912e2a6a1058a46425082338f630be8b5530e5/pyproject.toml)
@@ -30,7 +30,7 @@ PYTHONPATH="$SA2VA_TREE" "$SA2VA_TREE/.venv/bin/python" "$CITE_ROOT/integrations
   --revision 3fee777d49ee9276eac51ea3e5f9b69e81d09be6 \
   --frames-root "$CITE_ROOT/examples/moving_shapes/frames" \
   --metadata "$CITE_ROOT/examples/moving_shapes/metadata.json" \
-  --manifest "$CITE_ROOT/outputs/shapes.json" --video-id shapes --expression-id 0 \
+  --manifest "$CITE_ROOT/outputs/shapes/selected_frames.json" --video-id shapes --expression-id 0 \
   --output "$CITE_ROOT/outputs/shapes-sa2va/0"
 ```
 

@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 cite-select = "cite_kfs.cli:main"
+cite-export-frames = "cite_kfs.export_frames:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

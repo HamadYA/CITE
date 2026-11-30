@@ -4,6 +4,8 @@
 
 # Generated selections, debug traces and local environments.
 /outputs/
+/keyframes/*/keyframes/
+/keyframes/*/.cite-export-*/
 /.venv/
 __pycache__/
 *.py[cod]

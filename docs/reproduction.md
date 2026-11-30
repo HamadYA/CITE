@@ -9,7 +9,7 @@ python -m pip install -c examples/moving_shapes/constraints.txt -e .
 python -m unittest discover -s tests -v
 ```
 
-Use the quickstart's pinned CLIP revision, `paper` profile, five-frame budget and CPU device. Compare the two expression lists against the README and inspect `outputs/shapes-debug.json` for the frame order and greedy choices. The single-query example should give the same positions as expression `"0"` in the two-query example.
+Use the quickstart's pinned CLIP revision, `paper` profile, five-frame budget and CPU device. Compare the two expression lists against the README and inspect `outputs/shapes/selection_trace.json` for the frame order and greedy choices. The single-query example should give the same positions as expression `"0"` in the two-query example.
 
 The Sa2VA and UniPixel patches apply to the documented backbone commits. The experiments below cover selector regeneration, Sa2VA-4B inference and mask scoring on Ref-DAVIS17 validation. UniPixel input resolution and mask ordering were checked with small fixtures. [Adapter instructions](../integrations/README.md) · [Pinned backbones](backbones.md)
 
@@ -43,6 +43,8 @@ The four-thread CPU selector took 12 min 17 s. Its 244 ordered frame lists match
      --model openai/clip-vit-large-patch14 --revision 32bd64288804d66eefd0ccbe215aa642df71cc41 \
      --device cpu --batch-size 32 --output "$RUN/selected_frames.json"
    ```
+
+   To inspect the actual JPEGs, run `"$CITE_ROOT/.venv/bin/cite-export-frames" --frames "$FRAMES" --metadata "$META" --manifest "$RUN/selected_frames.json"`. This writes them under `$RUN/keyframes/<video-id>/<expression-id>/`.
 
 3. Predict every expression with one checkpoint load. The runner keeps each video's RGB frames in memory across its queries and writes PNGs to `masks/<video-id>/<expression-id>/`. It uses seed 42, bfloat16 and the upstream referring-expression prompt.
 
@@ -96,7 +98,7 @@ An exact match requires the same five positions for one expression. Position rec
 
 With cached CLIP weights on a six-thread Intel Core i9-13900KF CPU run, the five-method comparison took **92.3 s**. Preparing all four videos took 88.2 s. After feature preparation, scoring the full expressions for Global-CLIP took 0.84 s, and running both CITE profiles with shared prompt embeddings took 0.92 s. The first-five and uniform controls can be computed from frame counts alone. On all 244 expressions they recovered 94 and 110 of 1,220 archived positions respectively, with zero exact lists for either.
 
-Set `DAVIS` to the processed dataset directory and `REFERENCE` to the archived DAVIS manifest identified in the table below. The comparison writes the individual selections, per-video counts, input hashes and timings to JSON. The full-split run above extends the `archive` comparison to all 30 videos. The `paper` and Global-CLIP rows cover the four pilot videos. [Comparison script](../experiments/compare_selections.py)
+Set `DAVIS` to the processed dataset directory. From the repository root, use `REFERENCE=keyframes/ref-davis17-val/selected_frames.json`. The comparison writes the individual selections, per-video counts, input hashes and timings to JSON. The full-split run above extends the `archive` comparison to all 30 videos. The `paper` and Global-CLIP rows cover the four pilot videos. [Comparison script](../experiments/compare_selections.py)
 
 ```bash
 OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 OPENBLAS_NUM_THREADS=2 \
@@ -135,7 +137,7 @@ python experiments/compare_davis_masks.py \
 
 ## Archived Sa2VA-4B selections
 
-The table identifies the manifests used by six archived Sa2VA-4B prediction files. For all 12,275 expressions, the video ID, expression ID and five recorded frame positions matched the corresponding manifest. Every position was in bounds for the prediction's ordered frame list. The SHA-256 digests identify the original manifest file bytes for anyone comparing an existing copy. The benchmark manifests, predictions and datasets are separate from the GitHub example.
+The table identifies the manifests used by six archived Sa2VA-4B prediction files. For all 12,275 expressions, the video ID, expression ID and five recorded frame positions matched the corresponding manifest. Every position was in bounds for the prediction's ordered frame list. The SHA-256 digests identify the original manifest file bytes for anyone comparing an existing copy. All six manifests are included. Their guide lists the matching source frames and expression metadata and shows how to export the images for each split. [Benchmark keyframes](../keyframes/README.md)
 
 | Split | Expressions | Archived J&F | Manuscript J&F | Manifest SHA-256 |
 | --- | ---: | ---: | ---: | --- |
