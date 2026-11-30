@@ -1,0 +1,5 @@
+# Direct selector dependencies for the documented CPU example on Python 3.12.9.
+numpy==2.4.4
+Pillow==12.2.0
+torch==2.10.0
+transformers==4.57.6

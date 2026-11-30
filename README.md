@@ -2,13 +2,17 @@
 
 **Complementary and Irreplaceable Temporal Evidence for Keyframe Selection**
 
+Accepted at WACV 2027. [Official conference listing](https://wacv.thecvf.com/Conferences/2027/AcceptedPapers)
+
 CITE chooses a small set of video frames for a referring expression such as *a red square moving right*. It uses a frozen CLIP encoder, frame differences and a greedy selection rule to pick frames that support different parts of the expression. The output is a JSON manifest of frame positions. A downstream referring video object segmentation model can use those positions for reasoning and still produce masks for the full video.
 
 ## 1. Install the selector
 
-From the root of this checkout, create a Python 3.10+ environment and install CITE.
+On GitHub, copy the HTTPS clone URL from **Code**. Replace `REPOSITORY-URL` below with that URL. If you already have a checkout, start with the virtual environment commands in its root. The selector requires Python 3.10+.
 
 ```bash
+git clone "REPOSITORY-URL" CITE
+cd CITE
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
@@ -56,6 +60,7 @@ FRAMES=examples/moving_shapes/frames/shapes
 cite-select \
   --frames "$FRAMES" --query "a red square moving right" \
   --video-id shapes --expression-id 0 \
+  --revision 32bd64288804d66eefd0ccbe215aa642df71cc41 \
   --profile paper --k 5 --device cpu \
   --output outputs/one-query.json
 ```
@@ -64,7 +69,7 @@ For several videos, use the metadata layout in the example. Each video ID names 
 
 ## 4. Use the manifest with a backbone
 
-The six paper backbones are pinned Git submodules. From a fresh checkout, fetch the two with CITE adapters or initialize all six.
+The six paper backbones are pinned Git submodules. Use a Git checkout for this step. GitHub's source ZIP contains the selector and example, but the backbone directories in that ZIP are empty. Fetch the two with CITE adapters or initialize all six.
 
 ```bash
 # Sa2VA and UniPixel
@@ -78,7 +83,7 @@ Install each backbone in its own upstream environment. Follow the adapter guide 
 
 ## Check the selector
 
-After installation, run `python -m unittest discover -s tests -v`. The tests use synthetic embeddings to check that late evidence can exclude frame zero and that short clips return distinct positions. They run without downloading a model. The two-query quickstart above exercises the actual CLIP encoder.
+After installation, run `python -m unittest discover -s tests -v`. The tests use synthetic embeddings to check that late evidence can exclude frame zero and that short clips return distinct positions. They run without downloading a model. The two-query quickstart above exercises the actual CLIP encoder. For the tested environment, adapter checks and archived Sa2VA-4B results, see the [reproduction record](docs/reproduction.md).
 
 ## Which selector profile to use
 
@@ -87,3 +92,7 @@ After installation, run `python -m unittest discover -s tests -v`. The tests use
 ## Citation
 
 Awet Araia, Mohamad Alansari and Yonathan Michael contributed equally. The manuscript also lists Dwarikanath Mahapatra, Andreas Henschel, Naoufel Werghi and Sajid Javed. [Citation metadata](CITATION.cff)
+
+## Licensing
+
+License terms for the original CITE selector and the example frames are pending confirmation from the rights holders. The repository includes the upstream notices for the two backbone patches. [Backbone licenses and patch attribution](docs/backbones.md)

@@ -19,7 +19,7 @@ git submodule status
 
 Sa2VA and UniPixel are pinned to the base revisions of the inspected research checkouts. The four source references use public upstream revisions selected for this repository. Checkpoint acquisition and runtime setup belong to each backbone's documentation.
 
-| Backbone | Role | Upstream commit | Code license at this revision |
+| Backbone | Role | Upstream commit | Repository license at this revision |
 | --- | --- | --- | --- |
 | Sa2VA | CITE adapter | [06912e2a6a10](https://github.com/bytedance/Sa2VA/tree/06912e2a6a1058a46425082338f630be8b5530e5) | [Apache-2.0](https://github.com/bytedance/Sa2VA/blob/06912e2a6a1058a46425082338f630be8b5530e5/LICENSE) |
 | UniPixel | CITE adapter | [bb15fce5e419](https://github.com/PolyU-ChenLab/UniPixel/tree/bb15fce5e4197484157b0bcee12cf44ea18e2deb) | [BSD-3-Clause](https://github.com/PolyU-ChenLab/UniPixel/blob/bb15fce5e4197484157b0bcee12cf44ea18e2deb/LICENSE) |
@@ -27,6 +27,11 @@ Sa2VA and UniPixel are pinned to the base revisions of the inspected research ch
 | VideoGLaMM | Upstream source | [7e8aba263179](https://github.com/mbzuai-oryx/VideoGLaMM/tree/7e8aba263179941b831807351d88928e543af492) | [Apache-2.0 in the code directory](https://github.com/mbzuai-oryx/VideoGLaMM/blob/7e8aba263179941b831807351d88928e543af492/VideoGLaMM/LICENSE) |
 | SPARROW | Upstream source | [44f25b1de0a5](https://github.com/RISys-Lab/SPARROW/tree/44f25b1de0a5835b4d778f4827efdd2733deb7f4) | No license file in this revision |
 | VideoLISA | Upstream source | [146f2bca25c9](https://github.com/showlab/VideoLISA/tree/146f2bca25c9bba18e754bd77b1454fa27cfb6ce) | [Apache-2.0](https://github.com/showlab/VideoLISA/blob/146f2bca25c9bba18e754bd77b1454fa27cfb6ce/LICENSE) |
+
+## Source attribution for the patches
+
+- **Sa2VA.** The CITE patch adds selected-frame conditioning to the chat model and SAM2. Sa2VA's repository license is Apache-2.0. The chat model file also carries an InternVL header crediting OpenGVLab (2024) and specifying the MIT License. [Patch](../integrations/sa2va-selected-frames.patch) · [Chat model header](https://github.com/bytedance/Sa2VA/blob/06912e2a6a1058a46425082338f630be8b5530e5/projects/sa2va/hf/models/modeling_sa2va_chat.py#L1-L5) · [SAM2 source](https://github.com/bytedance/Sa2VA/blob/06912e2a6a1058a46425082338f630be8b5530e5/projects/sa2va/hf/models/sam2.py) · [Sa2VA license copy](../integrations/licenses/Sa2VA-Apache-2.0.txt) · [InternVL license copy](../integrations/licenses/InternVL-MIT.txt) · [InternVL license source](https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/LICENSE)
+- **UniPixel.** The CITE patch extends the segmentation evaluator and the Qwen2.5-VL model to accept selected frame positions. Both source files credit Ye Liu (2025) and specify the BSD-3-Clause License. [Patch](../integrations/unipixel-selected-frames.patch) · [Segmentation evaluator](https://github.com/PolyU-ChenLab/UniPixel/blob/bb15fce5e4197484157b0bcee12cf44ea18e2deb/unipixel/eval/infer_seg.py) · [Model source](https://github.com/PolyU-ChenLab/UniPixel/blob/bb15fce5e4197484157b0bcee12cf44ea18e2deb/unipixel/model/qwen2_5_vl.py) · [UniPixel license copy](../integrations/licenses/UniPixel-BSD-3-Clause.txt)
 
 ## Upstream inference paths
 

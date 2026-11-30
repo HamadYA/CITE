@@ -14,7 +14,7 @@ For each referring expression, CITE returns the zero-based positions of up to `K
 
 The five utility terms capture average factor relevance, how hard a frame is to replace with a nearby candidate, the time gap it represents, local transitions, and how often it falls in a factor's top two. Coverage is the mean improvement in the best evidence seen for each active factor group. Redundancy combines proximity to the nearest selected frame (0.6) and maximum visual similarity to the selection (0.4).
 
-If the parser finds no factors, selection falls back to evenly spaced positions, including both endpoints when the budget permits. A short clip yields at most one entry per source frame. The debug output lists candidates in chronological order and decisions in greedy order, so a reader can trace which cue or penalty changed the next choice.
+If the parser finds no factors, selection falls back to evenly spaced positions, including both endpoints when the budget permits. A short clip yields at most one entry per source frame. The debug output lists each factor's peak positions, the candidate frames in chronological order, and each greedy choice with its utility, aggregate coverage gain and redundancy penalty.
 
 ## Paper and archive profiles
 
@@ -42,7 +42,10 @@ from pathlib import Path
 from cite_kfs import ClipEncoder, prepare_video, select_frames
 
 paths = sorted(Path("examples/moving_shapes/frames/shapes").glob("*.png"))
-encoder = ClipEncoder("openai/clip-vit-large-patch14", device="cpu")
+encoder = ClipEncoder(
+    "openai/clip-vit-large-patch14", device="cpu",
+    revision="32bd64288804d66eefd0ccbe215aa642df71cc41",
+)
 video = prepare_video(paths, encoder)
 positions, trace = select_frames(
     video, "a red square moving right", encoder, k=5, profile="paper", debug=True

@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If you use CITE, please cite the following work."
 type: software
+version: "0.1.0"
 title: "CITE: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection"
 authors:
   - family-names: Araia
@@ -17,3 +18,24 @@ authors:
     given-names: Naoufel
   - family-names: Javed
     given-names: Sajid
+preferred-citation:
+  type: conference-paper
+  title: "CITE: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection"
+  conference:
+    name: "2027 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)"
+  notes: "Accepted at WACV 2027. The first three authors contributed equally."
+  authors:
+    - family-names: Araia
+      given-names: Awet
+    - family-names: Alansari
+      given-names: Mohamad
+    - family-names: Michael
+      given-names: Yonathan
+    - family-names: Mahapatra
+      given-names: Dwarikanath
+    - family-names: Henschel
+      given-names: Andreas
+    - family-names: Werghi
+      given-names: Naoufel
+    - family-names: Javed
+      given-names: Sajid
