@@ -11,7 +11,59 @@ python -m unittest discover -s tests -v
 
 Use the quickstart's pinned CLIP revision, `paper` profile, five-frame budget and CPU device. Compare the two expression lists against the README and inspect `outputs/shapes-debug.json` for the frame order and greedy choices. The single-query example should give the same positions as expression `"0"` in the two-query example.
 
-The Sa2VA and UniPixel patches apply to the documented backbone commits. The experiments below cover CPU selector replay, rescoring saved masks, and a four-expression Sa2VA-4B end-to-end run. UniPixel input resolution and mask ordering were checked with small fixtures. [Adapter instructions](../integrations/README.md) · [Pinned backbones](backbones.md)
+The Sa2VA and UniPixel patches apply to the documented backbone commits. The experiments below cover selector regeneration, Sa2VA-4B inference and mask scoring on Ref-DAVIS17 validation. UniPixel input resolution and mask ordering were checked with small fixtures. [Adapter instructions](../integrations/README.md) · [Pinned backbones](backbones.md)
+
+## Run the full Ref-DAVIS17 benchmark
+
+This run evaluates Sa2VA-4B with five CITE `archive` frames per expression. It uses all 30 validation videos, 244 expressions and 1,999 source frames. Each expression gets a mask for every frame of its video, for a total of 15,936 predictions.
+
+| Ref-DAVIS17 validation | J | F | J&F |
+| --- | ---: | ---: | ---: |
+| Fresh inference | 72.9436 | 81.5016 | **77.2226** |
+| Archived predictions, rescored | 72.8777 | 81.4566 | **77.1671** |
+| Fresh minus archived, points | +0.0659 | +0.0450 | **+0.0555** |
+
+The fresh run reproduces the paper's **77.2 J&F** at its reported precision. We scored the new masks directly from PNGs and independently as COCO RLE with Sa2VA's pinned evaluator. Both scoring paths agreed for all 244 expressions. Comparing new masks to archived masks gave **0.98775 mean frame IoU**. Exactly 328 of 15,936 mask pairs were pixel-identical, including 275 pairs where both masks were empty. The CSV gives each expression's J, F and J&F on a 0–100 scale and mask IoU on a 0–1 scale. [Per-expression results](results/sa2va-4b-ref-davis17.csv)
+
+Every expression returned one segmentation output. On a single RTX A6000, loading the checkpoint took 6.6 s and the full inference run took 48 min 9 s after loading. A separate invocation of the public command in step 3 reproduced all 69 PNGs for `bike-packing/0` byte for byte.
+
+The four-thread CPU selector took 12 min 17 s. Its 244 ordered frame lists matched the archive exactly (1,220 of 1,220 positions). The generated JSON has SHA-256 `90c5e436cec597a52364c5605910d533324c1df72d6914fd2865cd7faf7bc7b8`. It differs from the archived file by one trailing newline.
+
+1. Install the selector from the repository root and prepare the patched Sa2VA worktree and environment in the adapter guide. Set `DAVIS` to the processed Ref-DAVIS17 directory containing `valid/JPEGImages/<video-id>/`, `valid/mask_dict.pkl` and `meta_expressions/valid/meta_expressions.json`. The public processed metadata and ground-truth mask dictionary linked below match the files used for scoring. [Selector installation](../README.md#1-install-the-selector) · [Sa2VA environment and patch](../integrations/README.md#sa2va-on-one-video-and-expression) · [Ref-DAVIS17 data](https://huggingface.co/datasets/PolyU-ChenLab/UniPixel-SFT-1M/tree/c19dfeea5a391cfd43b02191b9f0f4539f4fbd92/ref_davis17)
+
+2. Generate the manifest from the images and queries. Run from the CITE root in a shell with `DAVIS` and `SA2VA_TREE` set to absolute paths. Use a new output directory for each run.
+
+   ```bash
+   export CITE_ROOT="$PWD"
+   RUN="$CITE_ROOT/outputs/davis-full"
+   META="$DAVIS/meta_expressions/valid/meta_expressions.json"
+   FRAMES="$DAVIS/valid/JPEGImages"
+   OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 "$CITE_ROOT/.venv/bin/cite-select" \
+     --frames "$FRAMES" --metadata "$META" --profile archive --k 5 \
+     --model openai/clip-vit-large-patch14 --revision 32bd64288804d66eefd0ccbe215aa642df71cc41 \
+     --device cpu --batch-size 32 --output "$RUN/selected_frames.json"
+   ```
+
+3. Predict every expression with one checkpoint load. The runner keeps each video's RGB frames in memory across its queries and writes PNGs to `masks/<video-id>/<expression-id>/`. It uses seed 42, bfloat16 and the upstream referring-expression prompt.
+
+   ```bash
+   OMP_NUM_THREADS=2 PYTHONPATH="$SA2VA_TREE" "$SA2VA_TREE/.venv/bin/python" \
+     "$CITE_ROOT/integrations/sa2va_clip.py" --all-expressions \
+     --checkpoint ByteDance/Sa2VA-4B --revision 3fee777d49ee9276eac51ea3e5f9b69e81d09be6 \
+     --frames-root "$FRAMES" --metadata "$META" --manifest "$RUN/selected_frames.json" \
+     --output "$RUN/masks"
+   ```
+
+4. Score the PNGs against ground truth with the pinned Sa2VA evaluator. The report averages frames within each expression and then averages the 244 expressions equally. If you have the historical prediction archive, add `--predictions "$PRED/results.json"` to compute both scores and direct mask agreement.
+
+   ```bash
+   "$CITE_ROOT/.venv/bin/python" -m pip install pycocotools opencv-python-headless scikit-image
+   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$CITE_ROOT/.venv/bin/python" \
+     "$CITE_ROOT/experiments/compare_davis_masks.py" \
+     --metadata "$META" --ground-truth "$DAVIS/valid/mask_dict.pkl" \
+     --manifest "$RUN/selected_frames.json" --png-root "$RUN/masks" \
+     --output "$RUN/metrics.json"
+   ```
 
 ## Rescore the saved Sa2VA masks
 
@@ -44,7 +96,7 @@ An exact match requires the same five positions for one expression. Position rec
 
 With cached CLIP weights on a six-thread Intel Core i9-13900KF CPU run, the five-method comparison took **92.3 s**. Preparing all four videos took 88.2 s. After feature preparation, scoring the full expressions for Global-CLIP took 0.84 s, and running both CITE profiles with shared prompt embeddings took 0.92 s. The first-five and uniform controls can be computed from frame counts alone. On all 244 expressions they recovered 94 and 110 of 1,220 archived positions respectively, with zero exact lists for either.
 
-Set `DAVIS` to the processed dataset directory and `REFERENCE` to the archived DAVIS manifest identified in the table below. The comparison writes the individual selections, per-video counts, input hashes and timings to JSON. The sample supports using the `archive` profile to replay these historical inputs. Agreement on the remaining 26 videos, or on other datasets and backbones, requires checking those selections separately. [Comparison script](../experiments/compare_selections.py)
+Set `DAVIS` to the processed dataset directory and `REFERENCE` to the archived DAVIS manifest identified in the table below. The comparison writes the individual selections, per-video counts, input hashes and timings to JSON. The full-split run above extends the `archive` comparison to all 30 videos. The `paper` and Global-CLIP rows cover the four pilot videos. [Comparison script](../experiments/compare_selections.py)
 
 ```bash
 OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 OPENBLAS_NUM_THREADS=2 \

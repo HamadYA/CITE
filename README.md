@@ -83,11 +83,11 @@ Install each backbone in its own upstream environment. Follow the adapter guide 
 
 ## Check the selector
 
-After installation, run `python -m unittest discover -s tests -v`. The tests use synthetic embeddings to check that late evidence can exclude frame zero and that short clips return distinct positions. They run without downloading a model. The two-query quickstart above exercises the actual CLIP encoder. For the tested environment, adapter checks and archived Sa2VA-4B results, see the [reproduction record](docs/reproduction.md).
+After installation, run `python -m unittest discover -s tests -v`. The tests use synthetic embeddings to check that late evidence can exclude frame zero and that short clips return distinct positions. They run without downloading a model. The two-query quickstart above exercises the actual CLIP encoder. On the full Ref-DAVIS17 validation split, fresh Sa2VA-4B inference with the `archive` profile scored **77.22 J&F** across 244 expressions, reproducing the paper’s **77.2**. [Results and reproduction commands](docs/reproduction.md#run-the-full-ref-davis17-benchmark)
 
 ## Which selector profile to use
 
-`--profile paper` is the default. It reconstructs the manuscript settings, including radius 1 and pooled appearance cues. `--profile archive` follows the settings in the inspected Sa2vaNew selector, including radius 2 and separate color, texture and material groups. On a four-video Ref-DAVIS17 pilot, `archive` regenerated all 56 archived five-frame lists and `paper` regenerated 7. The exact historical generator revision is still unresolved. Record the profile and encoder revision with new outputs. [Profile definitions](docs/method.md) · [Pilot results and commands](docs/reproduction.md#regenerate-selections-on-four-ref-davis17-videos)
+`--profile archive` regenerated **all 244 archived five-frame lists** on Ref-DAVIS17 validation. Use it to reproduce the Sa2VA-4B result on this split. It follows the inspected Sa2vaNew selector, including radius 2 and separate color, texture and material groups. The default, `--profile paper`, reconstructs the manuscript settings, including radius 1 and pooled appearance cues. It matched 7 of 56 archived lists on the four-video pilot. The exact historical generator revision remains unresolved. [Profile definitions](docs/method.md) · [Full benchmark and commands](docs/reproduction.md#run-the-full-ref-davis17-benchmark)
 
 ## Citation
 
