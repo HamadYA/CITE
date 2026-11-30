@@ -136,7 +136,16 @@ After installation, run `python -m unittest discover -s tests -v`. The tests use
 `--profile archive` regenerated **all 244 archived five-frame lists** on Ref-DAVIS17 validation. Use it to reproduce the Sa2VA-4B result on this split. It follows the inspected Sa2vaNew selector, including radius 2 and separate color, texture and material groups. The default, `--profile paper`, reconstructs the manuscript settings, including radius 1 and pooled appearance cues. It matched 7 of 56 archived lists on the four-video pilot. The exact historical generator revision remains unresolved. [Profile definitions](docs/method.md) · [Full benchmark and commands](docs/reproduction.md#run-the-full-ref-davis17-benchmark)
 
 ## Citation
+If you find SENTRY useful in your research, please consider citing our paper:
 
+```bibtex
+@inproceedings{araia2027cite,
+  title={CITE: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection},
+  author={Araia, Awet and Alansari, Mohamad and Michael, Yonathan and Mahapatra, Dwarikanath and Henschel, Andreas and Werghi, Naoufel and Javed, Sajid},
+  booktitle={IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  year={2027}
+}
+```
 Awet Araia, Mohamad Alansari and Yonathan Michael contributed equally. The manuscript also lists Dwarikanath Mahapatra, Andreas Henschel, Naoufel Werghi and Sajid Javed. [Citation metadata](CITATION.cff)
 
 ## Licensing
