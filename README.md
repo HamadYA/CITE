@@ -1,5 +1,5 @@
 <h1>
-  <img src="docs/cite_logo.png" alt="FALCON logo" width="52" align="absmiddle">: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection [WACV 2027]
+  <img src="docs/cite_logo.png" alt="FALCON logo" width="60" align="absmiddle">: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection [WACV 2027]
 </h1>
 
 ---
