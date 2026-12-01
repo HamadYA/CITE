@@ -1,5 +1,5 @@
 <h1>
-  <img src="docs/cite_logo.png" alt="FALCON logo" width="60" align="absmiddle">: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection [WACV 2027]
+  <img src="docs/cite_logo.png" alt="CITE logo" width="60" align="absmiddle">: Complementary and Irreplaceable Temporal Evidence for Keyframe Selection [WACV 2027]
 </h1>
 
 ---
@@ -9,7 +9,7 @@
 **Khalifa University, Abu Dhabi, UAE**, * Equal Contribution
 
 <p align="center">
-  <a href="">📄 Paper</a>
+  <a href="https://arxiv.org/abs/2611.40440">📄 Paper</a>
 </p>
 
 ---
